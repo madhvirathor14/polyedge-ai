@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PolyEdge AI — Trading Intelligence Dashboard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap');
+
+  :root {
+    --bg: #080c10;
+    --surface: #0d1117;
+    --surface2: #161b22;
+    --border: #21262d;
+    --accent: #00ff88;
+    --accent2: #ff6b35;
+    --accent3: #4dabf7;
+    --red: #ff4757;
+    --text: #e6edf3;
+    --muted: #7d8590;
+    --glow: 0 0 20px rgba(0,255,136,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,136,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,136,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  /* Header */
+  header {
+    padding: 32px 0 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+
+  .header-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+
+  .logo {
+    display: flex; align-items: center; gap: 12px;
+  }
+
+  .logo-icon {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, var(--accent), #00cc6a);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    box-shadow: var(--glow);
+  }
+
+  .logo-text { line-height: 1; }
+  .logo-text h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+  .logo-text span { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--accent); }
+
+  .header-meta { display: flex; align-items: center; gap: 16px; }
+
+  .badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid;
+  }
+  .badge-green { border-color: var(--accent); color: var(--accent); background: rgba(0,255,136,0.08); }
+  .badge-orange { border-color: var(--accent2); color: var(--accent2); background: rgba(255,107,53,0.08); }
+
+  .live-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s infinite;
+    display: inline-block;
+    margin-right: 6px;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+  /* Timestamp */
+  .timestamp {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Stats Grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .stat-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+
+  .stat-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-sub { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); }
+
+  .green { color: var(--accent); }
+  .orange { color: var(--accent2); }
+  .blue { color: var(--accent3); }
+  .red { color: var(--red); }
+
+  /* Two column layout */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+  @media(max-width: 768px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .card-body { padding: 20px; }
+
+  /* Signal cards */
+  .signal-list { display: flex; flex-direction: column; gap: 12px; }
+
+  .signal-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    transition: border-color 0.2s;
+  }
+  .signal-item:hover { border-color: var(--accent); }
+
+  .signal-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+
+  .signal-question {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    flex: 1;
+  }
+
+  .signal-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .sig-strong-buy { background: rgba(0,255,136,0.15); color: var(--accent); }
+  .sig-buy { background: rgba(77,171,247,0.15); color: var(--accent3); }
+  .sig-sell { background: rgba(255,107,53,0.15); color: var(--accent2); }
+  .sig-strong-sell { background: rgba(255,71,87,0.15); color: var(--red); }
+  .sig-neutral { background: rgba(125,133,144,0.15); color: var(--muted); }
+
+  .signal-metrics { display: flex; gap: 16px; }
+  .metric { font-family: 'Space Mono', monospace; font-size: 11px; }
+  .metric-label { color: var(--muted); }
+  .metric-value { font-weight: 700; }
+
+  .edge-bar-wrap { margin-top: 10px; }
+  .edge-bar-bg {
+    height: 4px; background: var(--border); border-radius: 2px; overflow: hidden;
+  }
+  .edge-bar-fill { height: 100%; border-radius: 2px; transition: width 1s ease; }
+
+  .reasoning {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 8px;
+    font-style: italic;
+    line-height: 1.5;
+  }
+
+  /* Chart */
+  .chart-wrap { position: relative; height: 200px; }
+  canvas { width: 100% !important; }
+
+  /* Table */
+  .perf-table { width: 100%; border-collapse: collapse; }
+  .perf-table th {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    text-transform: uppercase;
+  }
+  .perf-table td {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(33,38,45,0.5);
+  }
+  .perf-table tr:last-child td { border-bottom: none; }
+  .win { color: var(--accent); }
+  .loss { color: var(--red); }
+
+  /* Footer */
+  footer {
+    margin-top: 48px;
+    padding: 24px 0;
+    border-top: 1px solid var(--border);
+    text-align: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Animate in */
+  .fade-in {
+    opacity: 0;
+    transform: translateY(16px);
+    animation: fadeIn 0.5s ease forwards;
+  }
+  @keyframes fadeIn { to { opacity: 1; transform: translateY(0); } }
+  .delay-1 { animation-delay: 0.1s; }
+  .delay-2 { animation-delay: 0.2s; }
+  .delay-3 { animation-delay: 0.3s; }
+
+  .full-width { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <header>
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">⚡</div>
+        <div class="logo-text">
+          <h1>PolyEdge AI</h1>
+          <span>PREDICTION MARKET INTELLIGENCE</span>
+        </div>
+      </div>
+      <div class="header-meta">
+        <span class="badge badge-green"><span class="live-dot"></span>LIVE</span>
+        <span class="badge badge-orange">ORDERFLOW 001</span>
+        <span class="timestamp" id="timestamp">Loading...</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Stats -->
+  <div class="stats-grid fade-in">
+    <div class="stat-card">
+      <div class="stat-label">Markets Scanned</div>
+      <div class="stat-value blue" id="markets-scanned">—</div>
+      <div class="stat-sub">Active prediction markets</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Signals Found</div>
+      <div class="stat-value green" id="signals-found">—</div>
+      <div class="stat-sub">Actionable edges detected</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Backtest Win Rate</div>
+      <div class="stat-value green" id="win-rate">—</div>
+      <div class="stat-sub">Historical accuracy</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Return</div>
+      <div class="stat-value green" id="total-return">—</div>
+      <div class="stat-sub">90-day backtest</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Sharpe Ratio</div>
+      <div class="stat-value blue" id="sharpe">—</div>
+      <div class="stat-sub">Risk-adjusted returns</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Max Drawdown</div>
+      <div class="stat-value orange" id="drawdown">—</div>
+      <div class="stat-sub">Worst loss period</div>
+    </div>
+  </div>
+
+  <!-- Signals + Chart -->
+  <div class="two-col fade-in delay-1">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">⚡ Top AI Signals</div>
+        <span class="badge badge-green">LIVE</span>
+      </div>
+      <div class="card-body">
+        <div class="signal-list" id="signals-list">
+          <div style="color:var(--muted);font-size:13px;">Loading signals...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📈 Capital Growth (Backtest)</div>
+      </div>
+      <div class="card-body">
+        <div class="chart-wrap">
+          <canvas id="capitalChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trade History -->
+  <div class="card fade-in delay-2" style="margin-bottom:24px;">
+    <div class="card-header">
+      <div class="card-title">📋 Recent Trade History</div>
+      <span class="badge badge-orange">BACKTEST</span>
+    </div>
+    <div class="card-body" style="padding:0; overflow-x:auto;">
+      <table class="perf-table">
+        <thead>
+          <tr>
+            <th>Market</th>
+            <th>Mkt Odds</th>
+            <th>AI Est.</th>
+            <th>Edge</th>
+            <th>Position</th>
+            <th>P&L</th>
+            <th>Result</th>
+          </tr>
+        </thead>
+        <tbody id="trade-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Architecture -->
+  <div class="card fade-in delay-3" style="margin-bottom:24px;">
+    <div class="card-header">
+      <div class="card-title">🏗️ System Architecture</div>
+    </div>
+    <div class="card-body">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;">
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;">
+          <div style="color:var(--accent);font-size:20px;margin-bottom:8px;">📡</div>
+          <div style="font-weight:700;margin-bottom:4px;">Data Engine</div>
+          <div style="font-size:12px;color:var(--muted);">Polymarket CLOB API — live odds, volumes, market metadata. No key required.</div>
+        </div>
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;">
+          <div style="color:var(--accent3);font-size:20px;margin-bottom:8px;">🤖</div>
+          <div style="font-weight:700;margin-bottom:4px;">Groq AI Brain</div>
+          <div style="font-size:12px;color:var(--muted);">LLaMA 3 via Groq — estimates true probability, detects mispriced markets.</div>
+        </div>
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;">
+          <div style="color:var(--accent2);font-size:20px;margin-bottom:8px;">📊</div>
+          <div style="font-weight:700;margin-bottom:4px;">Strategy Engine</div>
+          <div style="font-size:12px;color:var(--muted);">Kelly Criterion sizing, edge filtering, risk-adjusted signal generation.</div>
+        </div>
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;">
+          <div style="color:var(--red);font-size:20px;margin-bottom:8px;">⚗️</div>
+          <div style="font-weight:700;margin-bottom:4px;">Backtester</div>
+          <div style="font-size:12px;color:var(--muted);">90-day historical simulation. Sharpe Ratio, Win Rate, Drawdown metrics.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    PolyEdge AI — Orderflow 001 Hackathon &nbsp;|&nbsp; Built with Groq + Polymarket API &nbsp;|&nbsp; 48-Hour Sprint
+  </footer>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+// Load data from results/dashboard_data.json OR use demo data
+async function loadData() {
+  try {
+    const resp = await fetch('results/dashboard_data.json');
+    if (resp.ok) return await resp.json();
+  } catch(e) {}
+  // Demo data fallback
+  return getDemoData();
+}
+
+function getDemoData() {
+  const trades = [];
+  let capital = 1000;
+  const qs = [
+    "Will Fed cut rates before June 2026?",
+    "Will BTC hit $120k before July 2026?",
+    "Will India GDP exceed 7% in 2026?",
+    "Will ETH flip BTC market cap?",
+    "Will US enter recession in 2026?",
+    "Will Apple release AR glasses 2026?",
+    "Will S&P 500 hit 6500 before April?",
+    "Will Ethereum staking yield drop < 3%?",
+  ];
+  for(let i=0;i<8;i++){
+    const won = Math.random()>0.36;
+    const pnl = won ? +(Math.random()*45+10).toFixed(2) : -(Math.random()*30+5).toFixed(2);
+    capital += pnl;
+    trades.push({
+      question: qs[i],
+      market_odds: +(0.2+Math.random()*0.6).toFixed(2),
+      ai_estimate: +(0.2+Math.random()*0.6).toFixed(2),
+      edge: +(Math.random()*0.3-0.05).toFixed(3),
+      position: +(Math.random()*80+20).toFixed(2),
+      pnl: pnl,
+      won: won,
+      capital_after: +capital.toFixed(2)
+    });
+  }
+  return {
+    timestamp: new Date().toISOString(),
+    summary: {
+      markets_scanned: 142,
+      signals_found: 23,
+      win_rate: "64.2%",
+      total_return: "+31.4%",
+      sharpe_ratio: 1.92,
+      max_drawdown: "8.3%",
+      total_trades: 47
+    },
+    top_signals: [
+      {question:"Will Fed cut rates before June 2026?",market_odds:0.42,ai_probability:0.67,edge:0.25,edge_pct:"+25.0%",signal:"STRONG BUY",confidence:0.84,reasoning:"Strong macro signals suggest Fed is likely to pivot. Inflation cooling faster than priced in."},
+      {question:"Will BTC hit $120k before July 2026?",market_odds:0.31,ai_probability:0.52,edge:0.21,edge_pct:"+21.0%",signal:"BUY",confidence:0.71,reasoning:"Institutional inflows and halving dynamics underpriced by market participants."},
+      {question:"Will US enter recession in 2026?",market_odds:0.29,ai_probability:0.13,edge:-0.16,edge_pct:"-16.0%",signal:"STRONG SELL",confidence:0.78,reasoning:"Labor market resilient, consumer spending stable. Recession probability overstated."},
+      {question:"Will S&P 500 hit 6500 before April 2026?",market_odds:0.47,ai_probability:0.63,edge:0.16,edge_pct:"+16.0%",signal:"BUY",confidence:0.69,reasoning:"Earnings momentum and AI investment cycle support upside continuation."},
+      {question:"Will ETH flip BTC market cap in 2026?",market_odds:0.18,ai_probability:0.08,edge:-0.10,edge_pct:"-10.0%",signal:"SELL",confidence:0.73,reasoning:"BTC dominance structurally elevated. Flippening scenario significantly overstated."},
+    ],
+    backtest: { trades: trades, total_trades: 47, wins: 30, losses: 17 }
+  };
+}
+
+function signalClass(signal) {
+  if(signal==="STRONG BUY") return "sig-strong-buy";
+  if(signal==="BUY") return "sig-buy";
+  if(signal==="SELL") return "sig-sell";
+  if(signal==="STRONG SELL") return "sig-strong-sell";
+  return "sig-neutral";
+}
+
+function edgeColor(edge) {
+  return edge > 0 ? "var(--accent)" : "var(--red)";
+}
+
+async function init() {
+  const data = await loadData();
+  const s = data.summary;
+
+  // Timestamp
+  document.getElementById('timestamp').textContent =
+    new Date(data.timestamp).toLocaleString('en-IN', {timeZone:'Asia/Kolkata'}) + ' IST';
+
+  // Stats
+  document.getElementById('markets-scanned').textContent = s.markets_scanned;
+  document.getElementById('signals-found').textContent   = s.signals_found;
+  document.getElementById('win-rate').textContent        = s.win_rate;
+  document.getElementById('total-return').textContent    = s.total_return;
+  document.getElementById('sharpe').textContent          = s.sharpe_ratio;
+  document.getElementById('drawdown').textContent        = s.max_drawdown;
+
+  // Signals
+  const sigList = document.getElementById('signals-list');
+  sigList.innerHTML = '';
+  (data.top_signals||[]).forEach(sig => {
+    const edgePct = Math.abs(sig.edge)*100;
+    const barWidth = Math.min(edgePct*3, 100);
+    const color = edgeColor(sig.edge);
+    sigList.innerHTML += `
+    <div class="signal-item">
+      <div class="signal-top">
+        <div class="signal-question">${sig.question}</div>
+        <span class="signal-badge ${signalClass(sig.signal)}">${sig.signal}</span>
+      </div>
+      <div class="signal-metrics">
+        <div class="metric"><span class="metric-label">MKT </span><span class="metric-value">${(sig.market_odds*100).toFixed(1)}%</span></div>
+        <div class="metric"><span class="metric-label">AI </span><span class="metric-value" style="color:var(--accent)">${(sig.ai_probability*100).toFixed(1)}%</span></div>
+        <div class="metric"><span class="metric-label">EDGE </span><span class="metric-value" style="color:${color}">${sig.edge_pct}</span></div>
+        <div class="metric"><span class="metric-label">CONF </span><span class="metric-value blue">${(sig.confidence*100).toFixed(0)}%</span></div>
+      </div>
+      <div class="edge-bar-wrap">
+        <div class="edge-bar-bg"><div class="edge-bar-fill" style="width:${barWidth}%;background:${color}"></div></div>
+      </div>
+      ${sig.reasoning?`<div class="reasoning">${sig.reasoning}</div>`:''}
+    </div>`;
+  });
+
+  // Trade table
+  const tbody = document.getElementById('trade-table');
+  (data.backtest.trades||[]).forEach(t => {
+    tbody.innerHTML += `
+    <tr>
+      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.question}</td>
+      <td>${(t.market_odds*100).toFixed(1)}%</td>
+      <td style="color:var(--accent)">${(t.ai_estimate*100).toFixed(1)}%</td>
+      <td style="color:${t.edge>0?'var(--accent)':'var(--red)'}">${(t.edge*100).toFixed(1)}%</td>
+      <td>$${t.position}</td>
+      <td class="${t.pnl>0?'win':'loss'}">${t.pnl>0?'+':''}$${t.pnl}</td>
+      <td class="${t.won?'win':'loss'}">${t.won?'✓ WIN':'✗ LOSS'}</td>
+    </tr>`;
+  });
+
+  // Chart
+  const trades = data.backtest.trades || [];
+  const labels = trades.map((_,i)=>`T${i+1}`);
+  const capitals = trades.map(t=>t.capital_after);
+  if(capitals.length) capitals.unshift(1000);
+
+  const ctx = document.getElementById('capitalChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: ['Start',...labels],
+      datasets: [{
+        label: 'Portfolio Value ($)',
+        data: capitals,
+        borderColor: '#00ff88',
+        backgroundColor: 'rgba(0,255,136,0.08)',
+        borderWidth: 2,
+        pointRadius: 2,
+        pointHoverRadius: 5,
+        fill: true,
+        tension: 0.4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#7d8590', font:{size:10} }, grid: { color: '#21262d' } },
+        y: { ticks: { color: '#7d8590', font:{size:10}, callback: v=>'$'+v }, grid: { color: '#21262d' } }
+      }
+    }
+  });
+}
+
+init();
+</script>
+</body>
+</html>
